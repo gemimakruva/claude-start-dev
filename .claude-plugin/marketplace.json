@@ -1,0 +1,14 @@
+{
+  "name": "claude-start-dev",
+  "owner": {
+    "name": "gemimakruva",
+    "url": "https://github.com/gemimakruva"
+  },
+  "plugins": [
+    {
+      "name": "start-dev",
+      "source": "./",
+      "description": "Bootstrap a new project with a language-agnostic structure + monitoring dashboard (kanban, tech debt, changelog)."
+    }
+  ]
+}

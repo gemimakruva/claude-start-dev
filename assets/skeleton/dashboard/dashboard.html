@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>{{PROJECT_NAME}} — Project Dashboard</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel2: #1e222b; --border: #2a2f3a;
+    --text: #e6e9ef; --muted: #9aa3b2; --accent: #6ea8fe;
+    --crit: #ff6b6b; --high: #ffa94d; --med: #ffd43b; --low: #63e6be; --done: #51cf66;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  header { padding: 24px 28px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 20px; }
+  header .meta { color: var(--muted); font-size: 13px; }
+  header .refresh { margin-left: auto; }
+  button { background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 14px; cursor: pointer; font-size: 13px; }
+  button:hover { border-color: var(--accent); }
+  main { padding: 24px 28px; max-width: 1280px; margin: 0 auto; }
+  section { margin-bottom: 36px; }
+  section > h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--muted); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  /* Kanban */
+  .board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  @media (max-width: 900px) { .board { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .board { grid-template-columns: 1fr; } }
+  .col { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+  .col h3 { margin: 0 0 10px; font-size: 13px; display: flex; justify-content: space-between; }
+  .col h3 .count { color: var(--muted); background: var(--panel2); border-radius: 20px; padding: 1px 9px; font-size: 12px; }
+  .card { background: var(--panel2); border: 1px solid var(--border); border-left: 3px solid var(--muted);
+    border-radius: 8px; padding: 9px 11px; margin-bottom: 9px; }
+  .card .id { font-weight: 700; color: var(--accent); font-size: 12px; }
+  .card .title { display: block; margin-top: 2px; }
+  .card .tags { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag { font-size: 11px; color: var(--muted); background: var(--bg); border: 1px solid var(--border);
+    border-radius: 6px; padding: 1px 7px; }
+  .card.p-critical { border-left-color: var(--crit); }
+  .card.p-high { border-left-color: var(--high); }
+  .card.p-medium { border-left-color: var(--med); }
+  .card.p-low { border-left-color: var(--low); }
+  .card.done { border-left-color: var(--done); opacity: .8; }
+  .empty { color: var(--muted); font-size: 12px; font-style: italic; padding: 4px; }
+  /* Tech debt */
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .pill { font-size: 12px; border-radius: 20px; padding: 1px 10px; display: inline-block; }
+  .pill.critical { background: rgba(255,107,107,.15); color: var(--crit); }
+  .pill.high { background: rgba(255,169,77,.15); color: var(--high); }
+  .pill.medium { background: rgba(255,212,59,.15); color: var(--med); }
+  .pill.low { background: rgba(99,230,190,.15); color: var(--low); }
+  /* Changelog */
+  .timeline { border-left: 2px solid var(--border); padding-left: 18px; }
+  .release { margin-bottom: 16px; position: relative; }
+  .release::before { content: ""; position: absolute; left: -25px; top: 4px; width: 10px; height: 10px;
+    background: var(--accent); border-radius: 50%; }
+  .release .ver { font-weight: 700; }
+  .release .date { color: var(--muted); font-size: 12px; margin-left: 8px; }
+  .release pre { white-space: pre-wrap; color: var(--muted); margin: 6px 0 0; font-size: 13px; }
+  .banner { background: rgba(255,169,77,.12); border: 1px solid var(--high); color: var(--high);
+    border-radius: 10px; padding: 12px 16px; margin-bottom: 20px; font-size: 13px; }
+  code { background: var(--panel2); padding: 1px 6px; border-radius: 5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📊 {{PROJECT_NAME}}</h1>
+  <span class="meta">Project monitoring dashboard</span>
+  <span class="refresh"><button onclick="loadAll()">↻ Refresh</button></span>
+</header>
+<main>
+  <div id="banner"></div>
+
+  <section>
+    <h2>📋 Kanban</h2>
+    <div class="board">
+      <div class="col"><h3>TODO <span class="count" id="c-todo">0</span></h3><div id="todo"></div></div>
+      <div class="col"><h3>In Progress <span class="count" id="c-prog">0</span></h3><div id="prog"></div></div>
+      <div class="col"><h3>Blocked <span class="count" id="c-block">0</span></h3><div id="block"></div></div>
+      <div class="col"><h3>Done <span class="count" id="c-done">0</span></h3><div id="done"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>🧾 Tech Debt</h2>
+    <table>
+      <thead><tr><th>Priority</th><th>Open items</th><th>Entries</th></tr></thead>
+      <tbody id="debt"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>📝 Changelog</h2>
+    <div class="timeline" id="changelog"></div>
+  </section>
+</main>
+
+<script>
+// Paths relative to dashboard/ (this file lives in <project>/dashboard/)
+const SRC = {
+  todo:  "../docs/tasks/TODO.md",
+  prog:  "../docs/tasks/IN_PROGRESS.md",
+  block: "../docs/tasks/BLOCKED.md",
+  done:  "../docs/tasks/DONE.md",
+  debt:  "../docs/tech-debt/TECH_DEBT.md",
+  log:   "../changelog/CHANGELOG.md",
+};
+
+async function fetchText(path) {
+  const res = await fetch(path, { cache: "no-store" });
+  if (!res.ok) throw new Error(res.status + " " + path);
+  return res.text();
+}
+
+function stripComments(md) {
+  return md.replace(/<!--[\s\S]*?-->/g, "");
+}
+
+// Parse kanban task bullets: - [ ] **T-001** Title — desc `priority:high` `tag:area`
+function parseTasks(md) {
+  const tasks = [];
+  for (const raw of stripComments(md).split("\n")) {
+    const m = raw.match(/^\s*-\s*\[( |x|X)\]\s*(.*)$/);
+    if (!m) continue;
+    let body = m[2];
+    const done = m[1].toLowerCase() === "x";
+    const id = (body.match(/\*\*(.+?)\*\*/) || [,""])[1];
+    const priority = (body.match(/`priority:(\w+)`/) || [,""])[1].toLowerCase();
+    const tags = [...body.matchAll(/`tag:([\w-]+)`/g)].map(x => x[1]);
+    const title = body.replace(/\*\*.+?\*\*/, "").replace(/`[^`]*`/g, "").replace(/^\s*[—-]\s*/, "").trim();
+    tasks.push({ id, title, priority, tags, done });
+  }
+  return tasks;
+}
+
+function renderTasks(elId, countId, tasks) {
+  const el = document.getElementById(elId);
+  document.getElementById(countId).textContent = tasks.length;
+  if (!tasks.length) { el.innerHTML = '<div class="empty">— empty —</div>'; return; }
+  el.innerHTML = tasks.map(t => `
+    <div class="card ${t.done ? "done" : "p-" + (t.priority || "none")}">
+      ${t.id ? `<span class="id">${t.id}</span>` : ""}
+      <span class="title">${escapeHtml(t.title)}</span>
+      ${(t.tags.length || t.priority) ? `<div class="tags">
+        ${t.priority ? `<span class="tag">${t.priority}</span>` : ""}
+        ${t.tags.map(g => `<span class="tag">${escapeHtml(g)}</span>`).join("")}
+      </div>` : ""}
+    </div>`).join("");
+}
+
+// Tech debt: count ### DEBT entries under each "## Priority: X"
+function parseDebt(md) {
+  const counts = { critical: 0, high: 0, medium: 0, low: 0 };
+  let cur = null;
+  for (const line of stripComments(md).split("\n")) {
+    const p = line.match(/^##\s*Priority:\s*(\w+)/i);
+    if (p) { cur = p[1].toLowerCase(); continue; }
+    if (cur && /^###\s*DEBT-/i.test(line) && counts[cur] !== undefined) counts[cur]++;
+  }
+  return counts;
+}
+
+function renderDebt(counts) {
+  const order = ["critical", "high", "medium", "low"];
+  document.getElementById("debt").innerHTML = order.map(p => `
+    <tr>
+      <td><span class="pill ${p}">${p}</span></td>
+      <td>${counts[p]}</td>
+      <td>${counts[p] === 0 ? '<span class="empty">none</span>' : "●".repeat(counts[p])}</td>
+    </tr>`).join("");
+}
+
+// Changelog: ## [version] - date  (also handles "## [Unreleased]")
+function parseChangelog(md) {
+  const releases = [];
+  const lines = stripComments(md).split("\n");
+  let cur = null;
+  for (const line of lines) {
+    const h = line.match(/^##\s*\[([^\]]+)\]\s*-?\s*(.*)$/);
+    if (h) { cur = { ver: h[1], date: h[2].trim(), body: [] }; releases.push(cur); continue; }
+    if (cur && line.trim()) cur.body.push(line.replace(/^###\s*/, "▸ "));
+  }
+  return releases;
+}
+
+function renderChangelog(releases) {
+  const el = document.getElementById("changelog");
+  if (!releases.length) { el.innerHTML = '<div class="empty">No releases yet.</div>'; return; }
+  el.innerHTML = releases.map(r => `
+    <div class="release">
+      <span class="ver">${escapeHtml(r.ver)}</span>${r.date ? `<span class="date">${escapeHtml(r.date)}</span>` : ""}
+      ${r.body.length ? `<pre>${escapeHtml(r.body.join("\n"))}</pre>` : ""}
+    </div>`).join("");
+}
+
+function escapeHtml(s) {
+  return (s || "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+}
+
+async function loadAll() {
+  document.getElementById("banner").innerHTML = "";
+  try {
+    const [todo, prog, block, done, debt, log] = await Promise.all(
+      [SRC.todo, SRC.prog, SRC.block, SRC.done, SRC.debt, SRC.log].map(fetchText)
+    );
+    renderTasks("todo", "c-todo", parseTasks(todo));
+    renderTasks("prog", "c-prog", parseTasks(prog));
+    renderTasks("block", "c-block", parseTasks(block));
+    renderTasks("done", "c-done", parseTasks(done));
+    renderDebt(parseDebt(debt));
+    renderChangelog(parseChangelog(log));
+  } catch (e) {
+    document.getElementById("banner").innerHTML =
+      `Could not load markdown files (<code>${escapeHtml(e.message)}</code>).<br>
+       Browsers block <code>fetch()</code> over <code>file://</code>. Serve the project root instead:<br>
+       <code>python3 -m http.server 8000</code> &nbsp;then open&nbsp;
+       <code>http://localhost:8000/dashboard/dashboard.html</code><br>
+       (or <code>npx serve</code>, <code>php -S localhost:8000</code>, etc.)`;
+  }
+}
+loadAll();
+</script>
+</body>
+</html>

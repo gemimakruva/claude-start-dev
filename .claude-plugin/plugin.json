@@ -1,0 +1,21 @@
+{
+  "name": "start-dev",
+  "description": "Bootstrap a new project with a language-agnostic folder structure and a built-in monitoring dashboard (kanban, tech debt, changelog). Asks context questions, scaffolds the structure, fills the files, and generates an HTML dashboard.",
+  "version": "1.0.0",
+  "author": {
+    "name": "gemimakruva"
+  },
+  "homepage": "https://github.com/gemimakruva/claude-start-dev",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "skill",
+    "scaffold",
+    "bootstrap",
+    "project-template",
+    "kanban",
+    "tech-debt",
+    "changelog",
+    "dashboard"
+  ]
+}

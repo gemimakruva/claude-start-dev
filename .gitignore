@@ -1,0 +1,19 @@
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/
+
+# Secrets / local config (never publish)
+.env
+.env.*
+.claude/settings.local.json
+settings.local.json
+
+# Dependencies / logs / temp
+node_modules/
+*.log
+tmp/
+.cache/
