@@ -4,6 +4,15 @@ All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/);
 this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] — 2026-06-01
+
+### Fixed
+- **Dashboard miscounted tech debt.** The parser read `### DEBT-…` example lines
+  inside fenced code blocks (e.g. a "How to Log Debt" guide) as real entries.
+  `stripComments()` now also strips ``` fenced blocks, and `parseDebt()` resets
+  the active priority section on any non-`Priority` `##` heading and requires a
+  digit after `DEBT-`. *(Caught while retrofitting the data-intel project.)*
+
 ## [1.0.0] — 2026-06-01
 
 ### Added

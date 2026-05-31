@@ -118,7 +118,9 @@ async function fetchText(path) {
 }
 
 function stripComments(md) {
-  return md.replace(/<!--[\s\S]*?-->/g, "");
+  // Strip HTML comments AND fenced code blocks so examples/templates inside
+  // ``` fences are not parsed as real tasks/debt/releases.
+  return md.replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "");
 }
 
 // Parse kanban task bullets: - [ ] **T-001** Title — desc `priority:high` `tag:area`
@@ -160,7 +162,8 @@ function parseDebt(md) {
   for (const line of stripComments(md).split("\n")) {
     const p = line.match(/^##\s*Priority:\s*(\w+)/i);
     if (p) { cur = p[1].toLowerCase(); continue; }
-    if (cur && /^###\s*DEBT-/i.test(line) && counts[cur] !== undefined) counts[cur]++;
+    if (/^##\s/.test(line)) { cur = null; continue; }      // any other H2 ends the priority section
+    if (cur && /^###\s*DEBT-\d/i.test(line) && counts[cur] !== undefined) counts[cur]++;
   }
   return counts;
 }
