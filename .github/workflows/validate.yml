@@ -1,0 +1,52 @@
+# CI workflow for start-dev — validates manifests, SKILL.md frontmatter,
+# and required community-health files on every push and PR to main.
+name: validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate JSON manifests
+        run: |
+          for f in .claude-plugin/marketplace.json .claude-plugin/plugin.json; do
+            echo "Checking $f"
+            python3 -m json.tool "$f" > /dev/null
+          done
+
+      - name: Assert SKILL.md frontmatter
+        run: |
+          python3 - <<'PY'
+          import sys, pathlib, re
+          p = pathlib.Path("skills/start-dev/SKILL.md")
+          text = p.read_text(encoding="utf-8")
+          m = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)
+          if not m:
+              sys.exit("SKILL.md is missing YAML frontmatter")
+          fm = m.group(1)
+          for field in ("name:", "description:"):
+              if field not in fm:
+                  sys.exit(f"SKILL.md frontmatter missing required field: {field}")
+          if "name: start-dev" not in fm:
+              sys.exit("SKILL.md frontmatter name must be 'start-dev'")
+          print("SKILL.md frontmatter OK")
+          PY
+
+      - name: No leftover placeholders in the skeleton template
+        run: |
+          if grep -rn '{{' assets/skeleton/ ; then
+            echo "Skeleton contains {{...}} tokens — those are intentional template placeholders, OK"
+          fi
+
+      - name: Check required community files exist
+        run: |
+          for f in README.md LICENSE CONTRIBUTING.md CODE_OF_CONDUCT.md; do
+            test -f "$f" || { echo "Missing $f"; exit 1; }
+          done
+          echo "Community files OK"

@@ -6,6 +6,7 @@
     "name": "gemimakruva"
   },
   "homepage": "https://github.com/gemimakruva/claude-start-dev",
+  "repository": "https://github.com/gemimakruva/claude-start-dev",
   "license": "MIT",
   "keywords": [
     "claude-code",
